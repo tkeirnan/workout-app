@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 
-// Initialize Supabase client
 const supabase = createClient(
   "https://kvvyrpuwnxvrqwubcbyd.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2dnlycHV3bnh2cnF3dWJjYnlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ5NzM3MTQsImV4cCI6MjA4MDU0OTcxNH0.jeoG7oK--qaUYxiZAmhUWaojZzU5s7Kkk6J0CXqMTgE",
@@ -43,9 +42,8 @@ interface WorkoutEntry {
 }
 
 export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
-  // FIXED: Moved QR code generation to useEffect to prevent hydration mismatch
   const [qrCodeId, setQrCodeId] = useState("");
-  const [qrCode, setQrCode] = useState<string>(propQrCode || ""); // <-- NEW
+  const [qrCode, setQrCode] = useState<string>(propQrCode || "");
 
   const [machineName, setMachineName] = useState("");
   const [isEditingMachineName, setIsEditingMachineName] = useState(false);
@@ -76,13 +74,11 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     null,
   );
 
-  // Add these with your other useState declarations:
   const [user, setUser] = useState<any>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [showIntroBanner, setShowIntroBanner] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
 
-  // Generate session ID
   const getSessionId = () => {
     let sessionId = sessionStorage.getItem("workout_session_id");
     if (!sessionId) {
@@ -94,7 +90,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     return sessionId;
   };
 
-  // Generate QR code ID only on client
   useEffect(() => {
     const randomId = Math.random().toString(36).substr(2, 9).toUpperCase();
     const formattedId = `${randomId.slice(0, 3)}-${randomId.slice(
@@ -104,7 +99,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     setQrCodeId(formattedId);
   }, []);
 
-  // Show intro banner only if the user hasn't dismissed it for this QR code
   useEffect(() => {
     if (!qrCode) return;
     const seen = localStorage.getItem(`seen-intro-${qrCode}`);
@@ -113,7 +107,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     }
   }, [qrCode]);
 
-  // Load machine name from Supabase when user and qrCode are available
   useEffect(() => {
     if (!user || !qrCode) return;
 
@@ -138,20 +131,17 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     fetchMachineName();
   }, [user, qrCode]);
 
-  // Load workouts from Supabase on component mount
   useEffect(() => {
     async function loadWorkouts() {
       try {
         const { data: user } = await supabase.auth.getUser();
         if (user.user) {
-          // Build the query
           let query = supabase
             .from("workouts")
             .select("*")
             .eq("user_id", user.user.id)
             .order("created_at", { ascending: false });
 
-          // Filter by QR code if one is provided
           if (qrCode) {
             query = query.eq("qr_code", qrCode);
           }
@@ -160,7 +150,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
 
           if (error) throw error;
 
-          // Convert to WorkoutEntry format
           const formattedWorkouts = workouts.map((w: any) => ({
             id: w.id.toString(),
             exerciseName: w.exercise_name,
@@ -206,17 +195,14 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     }
 
     loadWorkouts();
-  }, [qrCode]); // <-- changed from [] to [qrCode]
+  }, [qrCode]);
 
-  // Handle authentication
   useEffect(() => {
-    // Check current session on mount
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user || null);
       setIsLoadingAuth(false);
     });
 
-    // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -227,7 +213,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Live Clock Component - Fixed hydration error
   function LiveClock() {
     const [currentTime, setCurrentTime] = useState<Date | null>(null);
     const [mounted, setMounted] = useState(false);
@@ -243,7 +228,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       return () => clearInterval(timer);
     }, []);
 
-    // Don't render on server or during initial hydration
     if (!mounted || !currentTime) {
       return (
         <div className="mt-6 text-center">
@@ -310,7 +294,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
     const timeData = formatTime(now);
     const restSeconds = rest.trim() ? Number.parseInt(rest) : undefined;
 
-    // Calculate next set time if rest was specified
     let nextSetTime: string | null = null;
     if (restSeconds) {
       const nextTime = new Date(Date.now() + restSeconds * 1000);
@@ -322,7 +305,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       });
     }
 
-    // Set it as the current next set time
     setCurrentNextSetTime(nextSetTime);
 
     const hasTut =
@@ -335,7 +317,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
         }
       : undefined;
 
-    // Try to save to Supabase - ALWAYS try, even without user
     let serverSaved = false;
     let savedEntryId = editingId || `${Date.now()}`;
 
@@ -343,7 +324,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       const { data: user } = await supabase.auth.getUser();
       console.log("User check:", user.user ? "Logged in" : "NOT logged in");
 
-      // Prepare data - ALWAYS save to Supabase
       const workoutData: any = {
         qr_code: qrCode,
         session_id: getSessionId(),
@@ -368,7 +348,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
         created_at: now.toISOString(),
       };
 
-      // Only add user_id if user exists
       if (user.user) {
         workoutData.user_id = user.user.id;
         console.log("✅ Saving with user_id:", user.user.id);
@@ -393,8 +372,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       savedEntryId = data.id.toString();
       console.log("✅ SUCCESS! Saved to Supabase. ID:", savedEntryId);
 
-      // ===== NEW CODE: Save machine name to user_machines =====
-      // Only save if user is logged in, QR code exists, and machine name is set
       if (user.user && qrCode && machineName) {
         const { error: upsertError } = await supabase
           .from("user_machines")
@@ -416,10 +393,8 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
           console.log("✅ Machine name saved to user_machines:", machineName);
         }
       }
-      // ===== END NEW CODE =====
     } catch (error) {
       console.error("❌ Error saving to Supabase:", error);
-      // Continue with local save even if database fails
     }
 
     const newEntry: WorkoutEntry = {
@@ -452,7 +427,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
   const handleGoogleLogin = async () => {
     setIsLoadingAuth(true);
 
-    // Capture the current path so we can return to it after login
     const currentPath = window.location.pathname;
 
     const { error } = await supabase.auth.signInWithOAuth({
@@ -500,7 +474,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
   };
 
   const handleDelete = async (id: string) => {
-    // Try to delete from Supabase first
     try {
       const { data: user } = await supabase.auth.getUser();
       if (user.user) {
@@ -513,10 +486,8 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       }
     } catch (error) {
       console.error("Error deleting from database:", error);
-      // Continue with local delete even if database fails
     }
 
-    // Update local state
     setEntries(entries.filter((entry) => entry.id !== id));
     if (editingId === id) {
       setExerciseName("");
@@ -576,6 +547,78 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
       console.error("Error submitting contact info:", error);
     }
   }
+
+  const renderAuthBlock = () => {
+    if (isLoadingAuth) {
+      return (
+        <div className="text-sm text-card text-center py-2">
+          Checking authentication...
+        </div>
+      );
+    }
+    if (user) {
+      return (
+        <div className="flex items-center justify-between bg-muted/30 p-3 rounded-lg">
+          <div className="flex items-center gap-2">
+            {user.user_metadata?.avatar_url && (
+              <img
+                src={user.user_metadata.avatar_url}
+                alt="Profile"
+                className="w-8 h-8 rounded-full"
+              />
+            )}
+            <div>
+              <p className="text-sm font-medium">
+                {user.user_metadata?.full_name || user.email}
+              </p>
+              <p className="text-xs text-foreground">
+                Your workouts are saved privately
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={handleLogout}
+            size="sm"
+            variant="outline"
+            className="text-xs bg-accent text-white border-accent hover:bg-accent/90"
+          >
+            Sign Out
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className="text-center bg-yellow-400 p-4 rounded-lg shadow-lg">
+        <p className="text-sm text-gray-900 font-medium mb-3">
+          Sign in to track your progressive overload on this machine.
+        </p>
+        <Button
+          onClick={handleGoogleLogin}
+          className="bg-white text-gray-900 hover:bg-gray-100 border border-gray-300 w-full"
+        >
+          <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+            <path
+              fill="currentColor"
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+            />
+            <path
+              fill="currentColor"
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+            />
+            <path
+              fill="currentColor"
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+            />
+            <path
+              fill="currentColor"
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+            />
+          </svg>
+          Sign in with Google
+        </Button>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-br from-background to-secondary">
@@ -666,6 +709,11 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
               means better gains.
             </p>
           </div>
+        )}
+
+        {/* Sign-in prompt — only when signed out, above the form */}
+        {!isLoadingAuth && !user && (
+          <div className="mb-6">{renderAuthBlock()}</div>
         )}
 
         {/* Input Card */}
@@ -770,7 +818,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
 
               {showTut && (
                 <div className="p-3 pt-0 space-y-3 border-t border-border/50">
-                  {/* RIR & RPE - Fixed */}
                   <div className="grid grid-cols-2 gap-3 pt-3">
                     <div className="flex flex-col items-center">
                       <div className="text-base font-bold text-foreground">
@@ -805,7 +852,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                     </div>
                   </div>
 
-                  {/* Time Under Tension - Fixed */}
                   <div className="space-y-3 pt-2">
                     <div className="text-center">
                       <div className="text-base font-bold text-foreground">
@@ -881,77 +927,11 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
           </div>
         </Card>
 
-        {/* Auth UI Component */}
-        <div className="mb-6">
-          {isLoadingAuth ? (
-            <div className="text-sm text-card text-center py-2">
-              Checking authentication...
-            </div>
-          ) : user ? (
-            <div className="flex items-center justify-between bg-muted/30 p-3 rounded-lg">
-              <div className="flex items-center gap-2">
-                {user.user_metadata?.avatar_url && (
-                  <img
-                    src={user.user_metadata.avatar_url}
-                    alt="Profile"
-                    className="w-8 h-8 rounded-full"
-                  />
-                )}
-                <div>
-                  <p className="text-sm font-medium">
-                    {user.user_metadata?.full_name || user.email}
-                  </p>
-                  <p className="text-xs text-foreground">
-                    Your workouts are saved privately
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={handleLogout}
-                size="sm"
-                variant="outline"
-                className="text-xs bg-accent text-white border-accent hover:bg-accent/90"
-              >
-                Sign Out
-              </Button>
-            </div>
-          ) : (
-            <div className="text-center bg-muted/30 p-4 rounded-lg">
-              <p className="text-sm text-muted-foreground mb-3">
-                Sign in with Google to track your progressive overload on this
-                specific machine.
-              </p>
-              <Button
-                onClick={handleGoogleLogin}
-                className="bg-white text-gray-900 hover:bg-gray-100 border border-gray-300 w-full"
-              >
-                <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-                  <path
-                    fill="currentColor"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="currentColor"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="currentColor"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  />
-                  <path
-                    fill="currentColor"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  />
-                </svg>
-                Sign in with Google
-              </Button>
-            </div>
-          )}
-        </div>
+        {/* Profile row — only when signed in, stays below form */}
+        {user && <div className="mb-6">{renderAuthBlock()}</div>}
 
         {/* Entries List */}
         <div className="space-y-2">
-          {/* Show warning only if user is NOT logged in AND there are entries */}
           {!user && entries.length > 0 && (
             <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-3 rounded-r">
               <div className="flex">
@@ -985,24 +965,20 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                 <div key={entry.id}>
                   <div className="flex items-stretch justify-between gap-3 p-4 sm:p-5 rounded-lg hover:bg-muted/50 transition-colors group min-h-[140px] border border-border/30">
                     <div className="flex-1 min-w-0">
-                      {/* LINE 4: NEXT SET TIME - Show only for most recent entry with rest */}
                       {index === 0 && currentNextSetTime && entry.rest && (
                         <p className="text-sm text-accent font-semibold mt-1">
                           Next set: {currentNextSetTime}
                         </p>
                       )}
 
-                      {/* LINE 1: EXERCISE NAME - Larger */}
                       <p className="text-lg sm:text-xl font-bold text-foreground mt-1">
                         {entry.exerciseName}
                       </p>
 
-                      {/* LINE 2: WEIGHT/REPS - Larger */}
                       <p className="text-base sm:text-lg text-foreground mt-2">
                         {entry.weight} {entry.weightUnit} × {entry.reps} reps
                       </p>
 
-                      {/* LINE 5: RIR/RPE - If exists */}
                       {(entry.rir || entry.rpe) && (
                         <div className="flex gap-4 mt-2">
                           {entry.rir && (
@@ -1018,7 +994,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                         </div>
                       )}
 
-                      {/* LINE 6: TUT - If exists */}
                       {entry.tut &&
                         (entry.tut.concentric > 0 ||
                           entry.tut.eccentric > 0 ||
@@ -1038,7 +1013,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                           </p>
                         )}
 
-                      {/* LINE 3: DATE & TIME - Prominent but subtle */}
                       <div className="mt-3">
                         <p className="text-sm text-muted-foreground font-medium">
                           {entry.formattedTime.split("\n")[0]} •{" "}
@@ -1047,7 +1021,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                       </div>
                     </div>
 
-                    {/* Action buttons - keep existing */}
                     <div className="flex flex-col items-center justify-between flex-shrink-0">
                       <div className="flex flex-col items-center gap-1">
                         <button
@@ -1084,7 +1057,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
                     </div>
                   </div>
 
-                  {/* Note section - keep existing */}
                   {entry.note && (
                     <div className="px-4 sm:px-5 pb-4 sm:pb-5">
                       <p className="text-sm text-muted-foreground italic bg-muted/30 p-3 rounded">
@@ -1098,20 +1070,6 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
             </div>
           )}
         </div>
-
-        {/* Report Maintenance button hidden during trial period */}
-        {/* To re-enable: remove the comment markers around this block */}
-        {/*
-        <div className="flex gap-3 mt-8 pb-8">
-          <div
-            onClick={() => setShowMaintenanceModal(true)}
-            className="w-full cursor-pointer flex items-center justify-center gap-2 text-card border border-muted-foreground rounded-md py-4 bg-background"
-          >
-            <AlertCircle className="w-4 h-4" />
-            Report Maintenance Issue
-          </div>
-        </div>
-        */}
 
         {/* Maintenance Modal */}
         {showMaintenanceModal && (
