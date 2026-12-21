@@ -47,8 +47,10 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
 
   const [machineName, setMachineName] = useState("");
   const [isEditingMachineName, setIsEditingMachineName] = useState(false);
+  const [machineNameFocused, setMachineNameFocused] = useState(false);
 
   const [exerciseName, setExerciseName] = useState("");
+  const [exerciseFocused, setExerciseFocused] = useState(false);
   const [weight, setWeight] = useState("");
   const [weightUnit, setWeightUnit] = useState<"lbs" | "kgs">("lbs");
   const [reps, setReps] = useState("");
@@ -640,16 +642,23 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
               <div className="flex-1">
                 <Input
                   type="text"
-                  placeholder="Smith, Bench Press, etc."
+                  placeholder={
+                    machineNameFocused ? "" : "Smith, Bench Press, etc."
+                  }
                   value={machineName}
                   onChange={(e) => setMachineName(e.target.value)}
-                  onBlur={() => setIsEditingMachineName(false)}
+                  onFocus={() => setMachineNameFocused(true)}
+                  onBlur={() => {
+                    setMachineNameFocused(false);
+                    setIsEditingMachineName(false);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
+                      setMachineNameFocused(false);
                       setIsEditingMachineName(false);
                     }
                   }}
-                  className="w-full bg-input border-border text-foreground placeholder:text-muted-foreground sm:text-xl font-bold text-base"
+                  className="w-full bg-input border-border text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-accent sm:text-xl font-bold text-base"
                 />
               </div>
               <Button
@@ -725,10 +734,12 @@ export function WorkoutLogger({ qrCode: propQrCode }: { qrCode?: string }) {
               </label>
               <Input
                 type="text"
-                placeholder="Squat, Chest, Curl, etc."
+                placeholder={exerciseFocused ? "" : "Squat, Chest, Curl, etc."}
                 value={exerciseName}
                 onChange={(e) => setExerciseName(e.target.value)}
-                className="w-full bg-input border-border text-foreground placeholder:text-muted-foreground"
+                onFocus={() => setExerciseFocused(true)}
+                onBlur={() => setExerciseFocused(false)}
+                className="w-full bg-input border-border text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-accent"
               />
             </div>
 
